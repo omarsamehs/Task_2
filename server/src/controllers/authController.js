@@ -1,6 +1,6 @@
-import jwt from 'jsonwebtoken';
-import bcrypt from 'bcryptjs';
-import Joi from 'joi';
+import jwt from 'jsonwebtoken'; // library hatgebly el tokens
+import bcrypt from 'bcryptjs'; // library hat3ml hash lel passwords 3ashan mateb2ash bayna l kol el nas
+import Joi from 'joi'; // betsa3edny a create schema
 import { User } from '../models/User.js';
 
 const registerSchema = Joi.object({
@@ -8,7 +8,8 @@ const registerSchema = Joi.object({
   email: Joi.string().email().required(),
   password: Joi.string().min(6).required()
 });
-
+//The register function handles new user registration 
+//
 export async function register(req, res, next) {
   try {
     const { value, error } = registerSchema.validate(req.body);
@@ -27,12 +28,31 @@ export async function register(req, res, next) {
 const loginSchema = Joi.object({
   email: Joi.string().email().required(),
   password: Joi.string().required()
+
+
 });
 
 // TODO: implement login function
 export async function login(req, res, next) {
- 
+ try{  
+  const { value, error } = loginSchema.validate(req.body);
+    if (error) return res.status(400).json({ message: error.message });
+
+  const user = await User.findOne({ email: value.email });
+    if (!user) return res.status(409).json({ message: 'Email does not exist' });    
+  
+  const isMatch = await bcrypt.compare(value.password, user.passwordHash);
+    if (!isMatch) return res.status(401).json({ message: 'Invalid password' });
+
+  const token = signToken(user);
+
+  res.json({ token, user: publicUser(user) });
+}catch (err) {
+    next(err);
+  }
 }
+
+
 
 export async function me(req, res) {
   const user = await User.findById(req.user.id).lean();
